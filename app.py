@@ -17,8 +17,10 @@ def load_model():
     data = joblib.load("model.joblib")
     return data
 
+
 try:
     data = load_model()
+
     model = data["model"]
     features = data["features"]
     minimum = data["minimum"]
@@ -33,6 +35,7 @@ except Exception as e:
     st.error(f"Unable to load model: {e}")
     st.stop()
 
+
 st.subheader("Enter Feature Measurements")
 
 st.info("Adjust the sliders below and click Predict to see the model output.")
@@ -40,6 +43,7 @@ st.info("Adjust the sliders below and click Predict to see the model output.")
 user_values = {}
 
 for feature in features:
+
     min_value = float(minimum[feature])
     max_value = float(maximum[feature])
     default_value = float(defaults[feature])
@@ -55,9 +59,11 @@ for feature in features:
         format="%.5f"
     )
 
+
 if st.button("Predict", type="primary"):
 
     try:
+
         input_data = pd.DataFrame(
             [user_values],
             columns=features
@@ -73,22 +79,38 @@ if st.button("Predict", type="primary"):
         else:
             st.warning("Model Prediction: Malignant")
 
+        predicted_probability = probabilities[
+            list(model.classes_).index(prediction)
+        ]
+
         st.metric(
             "Predicted class probability",
-            f"{probabilities[list(model.classes_).index(prediction)] * 100:.2f}%"
+            f"{predicted_probability * 100:.2f}%"
         )
 
-        st.write("Class probabilities:")
+        st.write("### Class probabilities")
 
-        probability_data = pd.DataFrame({
-            "Class": ["Malignant", "Benign"],
-            "Probability": probabilities
-        })
+        class_probabilities = dict(
+            zip(model.classes_, probabilities)
+        )
 
-        st.dataframe(probability_data, hide_index=True)
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.metric(
+                "Malignant",
+                f"{class_probabilities[0] * 100:.2f}%"
+            )
+
+        with col2:
+            st.metric(
+                "Benign",
+                f"{class_probabilities[1] * 100:.2f}%"
+            )
 
     except Exception as e:
         st.error(f"Prediction could not be completed: {e}")
+
 
 st.caption(
     "Educational project using a Decision Tree model trained on "
